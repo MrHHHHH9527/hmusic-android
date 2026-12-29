@@ -33,6 +33,12 @@
     <string name="sleep_end_msg">播完当前歌曲后停止播放</string>
     <string name="sleep_minutes_msg">将在 %1$d 分钟后停止播放</string>
     <string name="sleep_minutes_label">%1$d 分钟</string>
+    <string name="like">收藏</string>
+    <string name="unlike">取消收藏</string>
+    <string name="only_liked">只看收藏</string>
+    <string name="all_songs">全部歌曲</string>
+    <string name="favorites_empty_title">还没有收藏的歌曲</string>
+    <string name="favorites_empty_hint">在列表或播放页点击 ♥ 收藏喜欢的歌曲</string>
     <string name="search_hint">搜索歌名、歌手、专辑</string>
     <string name="sort">排序</string>
     <string name="sort_title">标题</string>

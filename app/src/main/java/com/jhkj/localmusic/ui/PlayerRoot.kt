@@ -48,6 +48,8 @@ fun PlayerRoot(connection: PlayerConnection) {
     var hiddenFolders by remember { mutableStateOf(emptySet<String>()) }
     // 隐藏管理对话框展示标题用（隐藏的歌不在 library 里，需按 id 单独查）
     var hiddenSongTitles by remember { mutableStateOf(emptyMap<Long, String>()) }
+    var likedIds by remember { mutableStateOf(emptySet<Long>()) }
+    var onlyLiked by remember { mutableStateOf(false) }
 
     val uiState by connection.state.collectAsStateWithLifecycle()
     val scope = rememberCoroutineScope()
@@ -56,6 +58,7 @@ fun PlayerRoot(connection: PlayerConnection) {
     suspend fun reload() {
         hiddenSongIds = prefs.hiddenSongIds()
         hiddenFolders = prefs.hiddenFolders()
+        likedIds = prefs.likedSongIds()
         library = Library(repository.load(hiddenSongIds, hiddenFolders))
         hiddenSongTitles = if (hiddenSongIds.isEmpty()) {
             emptyMap()
@@ -119,10 +122,20 @@ fun PlayerRoot(connection: PlayerConnection) {
         }
     }
 
+    fun toggleLikeById(id: Long) {
+        scope.launch {
+            if (id in likedIds) prefs.unlikeSong(id) else prefs.likeSong(id)
+            likedIds = prefs.likedSongIds()
+        }
+    }
+
     BackHandler(enabled = nowPlayingOpen) { nowPlayingOpen = false }
 
-    val displayed = remember(library, sortOrder, searchQuery) {
-        library?.songs?.let { repository.sort(repository.filter(it, searchQuery), sortOrder) }.orEmpty()
+    val displayed = remember(library, sortOrder, searchQuery, onlyLiked, likedIds) {
+        library?.songs
+            ?.filter { !onlyLiked || it.id in likedIds }
+            ?.let { repository.sort(repository.filter(it, searchQuery), sortOrder) }
+            .orEmpty()
     }
 
     Box(Modifier.fillMaxSize()) {
@@ -135,6 +148,10 @@ fun PlayerRoot(connection: PlayerConnection) {
             hiddenSongIds = hiddenSongIds,
             hiddenFolders = hiddenFolders,
             hiddenSongTitles = hiddenSongTitles,
+            likedIds = likedIds,
+            onlyLiked = onlyLiked,
+            onToggleOnlyLiked = { onlyLiked = !onlyLiked },
+            onToggleLike = { toggleLikeById(it.id) },
             onSongClick = { index ->
                 val song = displayed[index]
                 if (song.id == uiState.playingSongId) {
@@ -193,6 +210,8 @@ fun PlayerRoot(connection: PlayerConnection) {
             onToggleShuffle = connection::toggleShuffle,
             onCycleRepeat = connection::cycleRepeatMode,
             onSetSleepTimer = { minutes, endOfTrack -> connection.setSleepTimer(minutes, endOfTrack) },
+            liked = uiState.playingSongId != null && uiState.playingSongId in likedIds,
+            onToggleLike = { uiState.playingSongId?.let { id -> toggleLikeById(id) } },
         )
     }
 }

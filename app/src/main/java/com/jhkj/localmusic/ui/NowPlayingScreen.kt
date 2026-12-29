@@ -21,6 +21,8 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Bedtime
 import androidx.compose.material.icons.filled.Check
+import androidx.compose.material.icons.filled.Favorite
+import androidx.compose.material.icons.filled.FavoriteBorder
 import androidx.compose.material.icons.filled.KeyboardArrowDown
 import androidx.compose.material.icons.filled.Pause
 import androidx.compose.material.icons.filled.PlayArrow
@@ -54,6 +56,8 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextAlign
@@ -78,6 +82,8 @@ fun NowPlayingScreen(
     onToggleShuffle: () -> Unit,
     onCycleRepeat: () -> Unit,
     onSetSleepTimer: (minutes: Long?, endOfTrack: Boolean) -> Unit,
+    liked: Boolean,
+    onToggleLike: () -> Unit,
 ) {
     val context = androidx.compose.ui.platform.LocalContext.current
     val scope = rememberCoroutineScope()
@@ -99,7 +105,7 @@ fun NowPlayingScreen(
     }
 
     LaunchedEffect(sleepDialogOpen) {
-        if (sleepDialogOpen) sleepOption = prefs.sleepTimerOption() ?: -1
+        if (sleepDialogOpen) sleepOption = prefs.sleepTimerOption() ?: 0
     }
     Box(
         Modifier
@@ -156,7 +162,7 @@ fun NowPlayingScreen(
             ) {
                 when (painter.state.value) {
                     is AsyncImagePainter.State.Success -> SubcomposeAsyncImageContent()
-                    else -> ArtworkPlaceholder(Modifier.matchParentSize(), big = true)
+                    else -> ArtworkPlaceholder(Modifier.matchParentSize(), big = true, animated = true)
                 }
             }
             Spacer(Modifier.height(20.dp))
@@ -190,12 +196,24 @@ fun NowPlayingScreen(
                 onValueChangeFinished = { onSeek((sliderState.value * durationMs).toLong()) },
                 modifier = Modifier.fillMaxWidth(),
                 thumb = {
-                    // 指针：圆形（进度 1 秒更新一次）
+                    // 指针：淡紫色圆点 + 红色光晕（径向渐变淡出）
                     Box(
                         Modifier
-                            .size(14.dp)
-                            .background(MaterialTheme.colorScheme.primary, CircleShape)
-                    )
+                            .size(26.dp)
+                            .background(
+                                Brush.radialGradient(
+                                    listOf(Color(0x80FF4D4D), Color(0x00FF4D4D)),
+                                ),
+                                CircleShape,
+                            ),
+                        contentAlignment = Alignment.Center,
+                    ) {
+                        Box(
+                            Modifier
+                                .size(13.dp)
+                                .background(Color(0xFFB6A6E7), CircleShape)
+                        )
+                    }
                 },
             )
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
@@ -216,6 +234,15 @@ fun NowPlayingScreen(
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(8.dp),
             ) {
+                IconButton(onClick = onToggleLike) {
+                    Icon(
+                        if (liked) Icons.Filled.Favorite else Icons.Filled.FavoriteBorder,
+                        contentDescription = stringResource(
+                            if (liked) R.string.unlike else R.string.like
+                        ),
+                        tint = if (liked) Color(0xFFE5484D) else MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                }
                 IconButton(onClick = onToggleShuffle) {
                     Icon(
                         Icons.Filled.Shuffle,
@@ -290,6 +317,8 @@ fun NowPlayingScreen(
     if (sleepDialogOpen) {
         AlertDialog(
             onDismissRequest = { sleepDialogOpen = false },
+            modifier = Modifier.width(280.dp),
+            properties = androidx.compose.ui.window.DialogProperties(usePlatformDefaultWidth = false),
             title = { Text(stringResource(R.string.sleep_timer)) },
             text = {
                 Column {
@@ -311,18 +340,24 @@ fun NowPlayingScreen(
                             },
                             modifier = Modifier.fillMaxWidth(),
                         ) {
-                            if (sleepOption == option) {
-                                Icon(
-                                    Icons.Filled.Check,
-                                    contentDescription = null,
-                                    tint = MaterialTheme.colorScheme.primary,
-                                    modifier = Modifier.size(18.dp),
-                                )
-                                Spacer(Modifier.width(8.dp))
-                            } else {
-                                Spacer(Modifier.width(26.dp))
+                            Row(
+                                Modifier.fillMaxWidth(),
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.Start,
+                            ) {
+                                if (sleepOption == option) {
+                                    Icon(
+                                        Icons.Filled.Check,
+                                        contentDescription = null,
+                                        tint = MaterialTheme.colorScheme.primary,
+                                        modifier = Modifier.size(18.dp),
+                                    )
+                                    Spacer(Modifier.width(10.dp))
+                                } else {
+                                    Spacer(Modifier.width(28.dp))
+                                }
+                                Text(label)
                             }
-                            Text(label, textAlign = TextAlign.Start)
                         }
                     }
                 }

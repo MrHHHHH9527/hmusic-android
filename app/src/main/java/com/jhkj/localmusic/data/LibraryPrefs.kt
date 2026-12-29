@@ -61,10 +61,30 @@ class LibraryPrefs(private val context: Context) {
         context.libraryDataStore.edit { p -> p[KEY_SLEEP_OPTION] = option }
     }
 
+    /** 收藏的歌曲。 */
+    suspend fun likedSongIds(): Set<Long> =
+        context.libraryDataStore.data.first()[KEY_LIKED_SONGS]
+            .orEmpty()
+            .mapNotNull { it.toLongOrNull() }
+            .toSet()
+
+    suspend fun likeSong(id: Long) {
+        context.libraryDataStore.edit { p ->
+            p[KEY_LIKED_SONGS] = p[KEY_LIKED_SONGS].orEmpty() + id.toString()
+        }
+    }
+
+    suspend fun unlikeSong(id: Long) {
+        context.libraryDataStore.edit { p ->
+            p[KEY_LIKED_SONGS] = p[KEY_LIKED_SONGS].orEmpty() - id.toString()
+        }
+    }
+
     companion object {
         private val KEY_HIDDEN_SONGS = stringSetPreferencesKey("hidden_song_ids")
         private val KEY_HIDDEN_FOLDERS = stringSetPreferencesKey("hidden_folders")
         private val KEY_SORT_ORDER = intPreferencesKey("sort_order")
         private val KEY_SLEEP_OPTION = intPreferencesKey("sleep_timer_option")
+        private val KEY_LIKED_SONGS = stringSetPreferencesKey("liked_song_ids")
     }
 }

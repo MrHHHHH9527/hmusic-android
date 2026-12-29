@@ -173,6 +173,7 @@ curl -L -o E:/programefiles/_installers/OpenJDK17U-jdk_x64_windows_hotspot_17.0.
 | 2026-12-29 | v1.0.5（versionCode 6） | ① 关于入口：顶栏 Info 图标 → 对话框（版本 / 作者 MrH / 一句话说明）；② 定时关闭：播放页 Bedtime 图标 → 不开启 / 播完当前歌曲 / 15/30/60 分钟，走 MediaController 自定义命令（需 onConnect 放行 SessionCommand）在服务端计时暂停，Snackbar 反馈；③ 桌面小组件：RemoteViews 自研（封面+歌名歌手+播放暂停+下一首，点整体回应用户界面），按钮用 MEDIA_BUTTON 键码广播经 media3 MediaButtonReceiver 转发给会话，服务端监听播放事件推送更新。aapt2 确认 HMusicWidgetProvider 与 MediaButtonReceiver 已注册。重出包 2.57MB |
 | 2026-12-29 | v1.0.6（versionCode 7）修复 | 用户报告两项回归：① 无法播放 → 定位到 v1.0.5 为定时关闭覆写的 `MediaSession.Callback.onConnect`（自定义命令需在连接时放行，改变了默认连接结果语义）；回退该覆写恢复默认连接，定时关闭改用**应用内广播**（`Intent.setPackage` 直达服务，registerReceiver 接收），播放链路回到 v1.0.3 已验证状态；同时 `resolve()` 加兜底：元数据查询失败时直接按 id 拼 URI，保证点击必响。② 隐藏管理显示 `#数字` → 根因是隐藏的歌已不在曲库列表里，按 id 在列表内查不到；新增 `MusicRepository.songsByIds()`（IN 查询），PlayerRoot 维护 `hiddenSongTitles` 映射并传入对话框。重出包 2.57MB |
 | 2026-12-29 | v1.0.7（versionCode 8）热修 | 用户报告 v1.0.6 **应用无法打开**：根因是 Android 13+ 动态注册广播接收器必须声明 `RECEIVER_EXPORTED/RECEIVER_NOT_EXPORTED`，否则抛 SecurityException；播放服务在应用启动绑定时创建，服务崩溃连带应用进程被杀。修复：改用 `ContextCompat.registerReceiver(..., RECEIVER_NOT_EXPORTED)`（兼容全版本）。同日起：项目初始化 git 仓库（此前无版本控制导致无法回退旧版本）；`releases/` 目录开始归档每个版本的签名 APK。重出包 2.57MB |
+| 2026-12-29 | v1.0.8（versionCode 9） | 用户确认播放已恢复。四项调整：① 月亮（定时关闭）图标从播放控制行移到播放页顶栏右侧（与下滑箭头同行，SpaceBetween）；② 进度条指针从细竖条改回 14dp 圆形；③ 播放页控制行最左"交叉箭头"图标确认为随机播放开关（保留）；④ 定时关闭对话框选项前显示对勾标记当前选择，选择持久化到 LibraryPrefs（sleep_timer_option），重开对话框可见。重出包 2.57MB，归档 releases/HMusic-1.0.8.apk |
 
 ## 7. 回退与清理
 

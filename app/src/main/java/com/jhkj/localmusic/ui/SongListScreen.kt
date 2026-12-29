@@ -39,6 +39,8 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.Sort
+import androidx.compose.material.icons.filled.Favorite
+import androidx.compose.material.icons.filled.FavoriteBorder
 import androidx.compose.material.icons.filled.FolderOff
 import androidx.compose.material.icons.filled.Info
 import androidx.compose.material.icons.filled.MusicNote
@@ -68,6 +70,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextAlign
@@ -97,6 +100,10 @@ fun SongListScreen(
     hiddenSongIds: Set<Long>,
     hiddenFolders: Set<String>,
     hiddenSongTitles: Map<Long, String>,
+    likedIds: Set<Long>,
+    onlyLiked: Boolean,
+    onToggleOnlyLiked: () -> Unit,
+    onToggleLike: (Song) -> Unit,
     onSongClick: (Int) -> Unit,
     onSortChange: (SortOrder) -> Unit,
     onSearchChange: (String) -> Unit,
@@ -173,6 +180,19 @@ fun SongListScreen(
                 style = MaterialTheme.typography.titleLarge,
                 modifier = Modifier.weight(1f),
             )
+            IconButton(onClick = onToggleOnlyLiked) {
+                Icon(
+                    if (onlyLiked) Icons.Filled.Favorite else Icons.Filled.FavoriteBorder,
+                    contentDescription = stringResource(
+                        if (onlyLiked) R.string.all_songs else R.string.only_liked
+                    ),
+                    tint = if (onlyLiked) {
+                        Color(0xFFE5484D)
+                    } else {
+                        MaterialTheme.colorScheme.onSurfaceVariant
+                    },
+                )
+            }
             if (hiddenSongIds.isNotEmpty() || hiddenFolders.isNotEmpty()) {
                 IconButton(onClick = { manageOpen = true }) {
                     Icon(
@@ -303,6 +323,14 @@ fun SongListScreen(
                 )
             }
 
+            displayed.isEmpty() && onlyLiked -> {
+                EmptyFavorites(
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .weight(1f),
+                )
+            }
+
             displayed.isEmpty() -> {
                 EmptyLibrary(
                     onRefresh = onRefresh,
@@ -324,11 +352,13 @@ fun SongListScreen(
                         SongRow(
                             song = song,
                             isPlaying = song.id == playingSongId,
+                            liked = song.id in likedIds,
                             menuOpen = menuSongId == song.id,
                             onMenuChange = { open -> menuSongId = if (open) song.id else null },
                             onClick = { onSongClick(index) },
                             onHideSong = onHideSong,
                             onHideFolder = onHideFolder,
+                            onToggleLike = onToggleLike,
                         )
                     }
                     item {
@@ -422,11 +452,13 @@ private fun HiddenRow(label: String, onUnhide: () -> Unit) {
 private fun SongRow(
     song: Song,
     isPlaying: Boolean,
+    liked: Boolean,
     menuOpen: Boolean,
     onMenuChange: (Boolean) -> Unit,
     onClick: () -> Unit,
     onHideSong: (Song) -> Unit,
     onHideFolder: (Song) -> Unit,
+    onToggleLike: (Song) -> Unit,
 ) {
     Box {
         Row(
@@ -477,6 +509,8 @@ private fun SongRow(
                 PlayingIndicator(color = MaterialTheme.colorScheme.primary)
                 Spacer(Modifier.width(6.dp))
             }
+            LikeButton(liked = liked, onToggle = { onToggleLike(song) })
+            Spacer(Modifier.width(4.dp))
             Text(
                 formatDuration(song.durationMs),
                 style = MaterialTheme.typography.labelMedium,
@@ -504,6 +538,69 @@ private fun SongRow(
                 },
             )
         }
+    }
+}
+
+/** 列表行小心形：单击收藏/取消，收藏瞬间回弹一下。 */
+@Composable
+private fun LikeButton(liked: Boolean, onToggle: () -> Unit) {
+    val pop = remember { androidx.compose.animation.core.Animatable(1f) }
+    LaunchedEffect(liked) {
+        if (liked) {
+            pop.snapTo(1.5f)
+            pop.animateTo(1f, androidx.compose.animation.core.tween(240))
+        }
+    }
+    IconButton(onClick = onToggle, modifier = Modifier.size(32.dp)) {
+        Icon(
+            if (liked) Icons.Filled.Favorite else Icons.Filled.FavoriteBorder,
+            contentDescription = stringResource(if (liked) R.string.unlike else R.string.like),
+            tint = if (liked) Color(0xFFE5484D) else MaterialTheme.colorScheme.onSurfaceVariant,
+            modifier = Modifier
+                .size(18.dp)
+                .graphicsLayer {
+                    scaleX = pop.value
+                    scaleY = pop.value
+                },
+        )
+    }
+}
+
+/** 只看收藏且收藏为空时的空态。 */
+@Composable
+private fun EmptyFavorites(modifier: Modifier = Modifier) {
+    Column(
+        modifier.padding(32.dp),
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.Center,
+    ) {
+        Box(
+            Modifier
+                .size(80.dp)
+                .clip(CircleShape)
+                .background(MaterialTheme.colorScheme.surfaceContainerHigh),
+            contentAlignment = Alignment.Center,
+        ) {
+            Icon(
+                Icons.Filled.FavoriteBorder,
+                contentDescription = null,
+                tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                modifier = Modifier.size(36.dp),
+            )
+        }
+        Spacer(Modifier.height(16.dp))
+        Text(
+            stringResource(R.string.favorites_empty_title),
+            style = MaterialTheme.typography.titleMedium,
+            textAlign = TextAlign.Center,
+        )
+        Spacer(Modifier.height(8.dp))
+        Text(
+            stringResource(R.string.favorites_empty_hint),
+            style = MaterialTheme.typography.bodyMedium,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            textAlign = TextAlign.Center,
+        )
     }
 }
 
