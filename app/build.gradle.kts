@@ -21,8 +21,8 @@ android {
     defaultConfig {
         applicationId = "com.jhkj.localmusic"
         minSdk = 24
-        versionCode = 12
-        versionName = "1.0.11"
+        versionCode = 13
+        versionName = "1.0.12"
     }
 
     signingConfigs {

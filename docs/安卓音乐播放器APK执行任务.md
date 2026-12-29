@@ -176,6 +176,7 @@ curl -L -o E:/programefiles/_installers/OpenJDK17U-jdk_x64_windows_hotspot_17.0.
 | 2026-12-29 | v1.0.8（versionCode 9） | 用户确认播放已恢复。四项调整：① 月亮（定时关闭）图标从播放控制行移到播放页顶栏右侧（与下滑箭头同行，SpaceBetween）；② 进度条指针从细竖条改回 14dp 圆形；③ 播放页控制行最左"交叉箭头"图标确认为随机播放开关（保留）；④ 定时关闭对话框选项前显示对勾标记当前选择，选择持久化到 LibraryPrefs（sleep_timer_option），重开对话框可见。重出包 2.57MB，归档 releases/HMusic-1.0.8.apk |
 | 2026-12-29 | v1.0.9（versionCode 10） | 收藏功能落地（用户确认方案后实施）：LibraryPrefs 增 liked_song_ids；列表行尾小心形（Favorite/FavoriteBorder，收藏瞬间 1.5→1.0 回弹）；播放页控制行首位大心形；顶栏"只看收藏"切换（红心/描边心）；空收藏单独空态。定时关闭对话框：宽 280dp（usePlatformDefaultWidth=false）、选项 Row 左对齐、对勾前置、默认勾"不开启"（sleepTimerOption 默认 0）。指针改淡紫圆点（0xFFB6A6E7）+ 红色径向渐变光晕。无封面占位块（播放页）增加 9s 旋转暖色 sweep 渐变 + H 字母 2.2s 呼吸缩放。重出包 2.59MB，归档 releases/HMusic-1.0.9.apk |
 | 2026-12-29 | v1.0.10（versionCode 11）修复 | 用户反馈：① 定时选项点击后的提示条去除（对勾已表达状态，SnackbarHost 从播放页移除）；② 进度条无法拖动、点击即"暂停后自动播放"→ 两个叠加原因：整页挂的下滑手势与进度条水平拖动抢事件（手势只保留在封面区域）、每秒进度回写在拖动中覆盖圆点（改为拖动期间冻结回写，onValueChange 置 dragInProgress）；③ 指针"四周黑色"为轨道透出 → 指针加与页面同色底盘遮轨道，红色光晕改为环形渐变（0.62 处最亮向外淡出）。重出包 2.59MB，归档 releases/HMusic-1.0.10.apk |
+| 2026-12-29 | v1.0.11（versionCode 12）修复 | 用户反馈 1.0.10 仍有问题：① 下滑关闭手势彻底移除（用户接受左上箭头收起）；② 指针"左右好几十 px 黑底"即为自绘底盘/光晕在深色主题下的观感 → 移除底盘与光晕，指针仅保留 14dp 淡紫圆点（0xFFB6A6E7）；③ 拖动冻结改三重判定：interactionSource（Press/Release）+ onValueChange 置位 + SliderState.isDragging，任一激活即冻结每秒进度回写。重出包 2.59MB，归档 releases/HMusic-1.0.11.apk |
 
 ## 7. 回退与清理
 

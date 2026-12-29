@@ -1,6 +1,10 @@
 package com.jhkj.localmusic.ui
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.gestures.detectHorizontalDragGestures
+import androidx.compose.foundation.gestures.detectTapGestures
+import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -36,13 +40,10 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Slider
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
-import androidx.compose.material3.rememberSliderState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
@@ -53,6 +54,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
@@ -64,6 +66,78 @@ import coil3.compose.SubcomposeAsyncImageContent
 import com.jhkj.localmusic.R
 import com.jhkj.localmusic.ui.artwork.artworkModel
 import kotlinx.coroutines.launch
+
+/** 自绘进度条：细轨道 + 外置圆点。Material3 新版 Slider 为粗轨道风格且样式不可控，故完全自绘。
+ * 拖动/点按期间圆点位置由本地 dragFraction 驱动（天然冻结每秒进度回写），松手后跳转。 */
+@Composable
+private fun ProgressSlider(
+    positionFraction: Float,
+    durationMs: Long,
+    onSeek: (Long) -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    var dragFraction by remember { mutableStateOf<Float?>(null) }
+    val shown = dragFraction ?: positionFraction.coerceIn(0f, 1f)
+    val activeColor = MaterialTheme.colorScheme.primary
+    val inactiveColor = MaterialTheme.colorScheme.surfaceContainerHighest
+    val thumbColor = Color(0xFFB6A6E7)
+
+    BoxWithConstraints(
+        modifier
+            .height(28.dp)
+            .pointerInput(Unit) {
+                detectTapGestures { offset ->
+                    val pad = 7.dp.toPx()
+                    val f = ((offset.x - pad) / (size.width - 2 * pad)).coerceIn(0f, 1f)
+                    onSeek((f * durationMs).toLong())
+                }
+            }
+            .pointerInput(Unit) {
+                detectHorizontalDragGestures(
+                    onDragStart = { offset ->
+                        val pad = 7.dp.toPx()
+                        dragFraction = ((offset.x - pad) / (size.width - 2 * pad)).coerceIn(0f, 1f)
+                    },
+                    onHorizontalDrag = { change, _ ->
+                        change.consume()
+                        val pad = 7.dp.toPx()
+                        dragFraction = ((change.position.x - pad) / (size.width - 2 * pad)).coerceIn(0f, 1f)
+                    },
+                    onDragEnd = {
+                        dragFraction?.let { onSeek((it * durationMs).toLong()) }
+                        dragFraction = null
+                    },
+                    onDragCancel = { dragFraction = null },
+                )
+            },
+    ) {
+        val dot = 14.dp
+        val travel = maxWidth - dot
+        Box(
+            Modifier
+                .align(Alignment.CenterStart)
+                .padding(horizontal = 7.dp)
+                .fillMaxWidth()
+                .height(4.dp)
+                .background(inactiveColor, CircleShape)
+        )
+        Box(
+            Modifier
+                .align(Alignment.CenterStart)
+                .padding(horizontal = 7.dp)
+                .fillMaxWidth(shown)
+                .height(4.dp)
+                .background(activeColor, CircleShape)
+        )
+        Box(
+            Modifier
+                .align(Alignment.CenterStart)
+                .offset(x = 7.dp + travel * shown)
+                .size(dot)
+                .background(thumbColor, CircleShape)
+        )
+    }
+}
 
 @Composable
 fun NowPlayingScreen(
@@ -166,43 +240,11 @@ fun NowPlayingScreen(
             Spacer(Modifier.height(12.dp))
 
             val durationMs = state.durationMs.coerceAtLeast(1L)
-            val sliderState = rememberSliderState(0f, 0, 0f..1f)
-            // 拖动期间冻结每秒一次的进度回写：交互源 + 拖动回调 + isDragging 三重判定
-            val sliderInteractions = remember { androidx.compose.foundation.interaction.MutableInteractionSource() }
-            var interacting by remember { mutableStateOf(false) }
-            var dragInProgress by remember { mutableStateOf(false) }
-            LaunchedEffect(sliderInteractions) {
-                sliderInteractions.interactions.collect { interaction ->
-                    when (interaction) {
-                        is androidx.compose.foundation.interaction.PressInteraction.Press -> interacting = true
-                        is androidx.compose.foundation.interaction.PressInteraction.Release,
-                        is androidx.compose.foundation.interaction.PressInteraction.Cancel -> interacting = false
-                        else -> Unit
-                    }
-                }
-            }
-            SideEffect {
-                if (!interacting && !dragInProgress && !sliderState.isDragging) {
-                    sliderState.value = (state.positionMs.toFloat() / durationMs).coerceIn(0f, 1f)
-                }
-            }
-            Slider(
-                state = sliderState,
-                interactionSource = sliderInteractions,
-                onValueChange = { dragInProgress = true },
-                onValueChangeFinished = {
-                    dragInProgress = false
-                    onSeek((sliderState.value * durationMs).toLong())
-                },
+            ProgressSlider(
+                positionFraction = state.positionMs.toFloat() / durationMs,
+                durationMs = durationMs,
+                onSeek = onSeek,
                 modifier = Modifier.fillMaxWidth(),
-                thumb = {
-                    // 指针：仅淡紫圆点，无底盘无光晕
-                    Box(
-                        Modifier
-                            .size(14.dp)
-                            .background(Color(0xFFB6A6E7), CircleShape)
-                    )
-                },
             )
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
                 Text(
