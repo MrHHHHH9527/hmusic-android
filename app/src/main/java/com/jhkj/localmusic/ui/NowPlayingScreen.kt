@@ -38,9 +38,6 @@ import androidx.compose.material3.IconButton
 import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Slider
-import androidx.compose.material3.SnackbarDuration
-import androidx.compose.material3.SnackbarHost
-import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.rememberSliderState
@@ -87,7 +84,6 @@ fun NowPlayingScreen(
 ) {
     val context = androidx.compose.ui.platform.LocalContext.current
     val scope = rememberCoroutineScope()
-    val snackbar = remember { SnackbarHostState() }
     var sleepDialogOpen by remember { mutableStateOf(false) }
     var sleepOption by remember { mutableIntStateOf(-1) }
     val prefs = remember { com.jhkj.localmusic.data.LibraryPrefs(context) }
@@ -110,18 +106,7 @@ fun NowPlayingScreen(
     Box(
         Modifier
             .fillMaxSize()
-            .background(MaterialTheme.colorScheme.background)
-            .pointerInput(Unit) {
-                // 下滑手势关闭播放页（与进度条的水平拖动互不干扰）
-                var accumulated = 0f
-                detectVerticalDragGestures(
-                    onDragStart = { accumulated = 0f },
-                    onVerticalDrag = { _, dragAmount ->
-                        accumulated += dragAmount
-                        if (accumulated > 240f) onClose()
-                    },
-                )
-            },
+            .background(MaterialTheme.colorScheme.background),
     ) {
         Column(
             Modifier
@@ -158,7 +143,18 @@ fun NowPlayingScreen(
                 modifier = Modifier
                     .fillMaxWidth(0.85f)
                     .aspectRatio(1f)
-                    .clip(RoundedCornerShape(20.dp)),
+                    .clip(RoundedCornerShape(20.dp))
+                    .pointerInput(Unit) {
+                        // 下滑手势关闭播放页（仅封面区域，避免与进度条拖动冲突）
+                        var accumulated = 0f
+                        detectVerticalDragGestures(
+                            onDragStart = { accumulated = 0f },
+                            onVerticalDrag = { _, dragAmount ->
+                                accumulated += dragAmount
+                                if (accumulated > 240f) onClose()
+                            },
+                        )
+                    },
             ) {
                 when (painter.state.value) {
                     is AsyncImagePainter.State.Success -> SubcomposeAsyncImageContent()
@@ -185,29 +181,43 @@ fun NowPlayingScreen(
 
             val durationMs = state.durationMs.coerceAtLeast(1L)
             val sliderState = rememberSliderState(0f, 0, 0f..1f)
+            // 拖动期间冻结每秒一次的进度回写，否则圆点会被拉回
+            var dragInProgress by remember { mutableStateOf(false) }
             SideEffect {
-                if (!sliderState.isDragging) {
+                if (!dragInProgress && !sliderState.isDragging) {
                     sliderState.value = (state.positionMs.toFloat() / durationMs).coerceIn(0f, 1f)
                 }
             }
             Slider(
                 state = sliderState,
-                onValueChange = { },
-                onValueChangeFinished = { onSeek((sliderState.value * durationMs).toLong()) },
+                onValueChange = { dragInProgress = true },
+                onValueChangeFinished = {
+                    dragInProgress = false
+                    onSeek((sliderState.value * durationMs).toLong())
+                },
                 modifier = Modifier.fillMaxWidth(),
                 thumb = {
-                    // 指针：淡紫色圆点 + 红色光晕（径向渐变淡出）
-                    Box(
-                        Modifier
-                            .size(26.dp)
-                            .background(
-                                Brush.radialGradient(
-                                    listOf(Color(0x80FF4D4D), Color(0x00FF4D4D)),
-                                ),
-                                CircleShape,
-                            ),
-                        contentAlignment = Alignment.Center,
-                    ) {
+                    // 指针：与页面同色的底盘遮住轨道（避免黑圈）+ 红色光晕环 + 淡紫圆点
+                    Box(contentAlignment = Alignment.Center) {
+                        Box(
+                            Modifier
+                                .size(24.dp)
+                                .background(MaterialTheme.colorScheme.background, CircleShape)
+                        )
+                        Box(
+                            Modifier
+                                .size(24.dp)
+                                .background(
+                                    Brush.radialGradient(
+                                        0f to Color(0x00FF5252),
+                                        0.45f to Color(0x00FF5252),
+                                        0.62f to Color(0xAAFF5252),
+                                        0.8f to Color(0x33FF5252),
+                                        1f to Color(0x00FF5252),
+                                    ),
+                                    CircleShape,
+                                )
+                        )
                         Box(
                             Modifier
                                 .size(13.dp)
@@ -305,13 +315,6 @@ fun NowPlayingScreen(
                 }
             }
         }
-
-        SnackbarHost(
-            hostState = snackbar,
-            modifier = Modifier
-                .align(Alignment.BottomCenter)
-                .padding(bottom = 16.dp),
-        )
     }
 
     if (sleepDialogOpen) {
@@ -323,20 +326,17 @@ fun NowPlayingScreen(
             text = {
                 Column {
                     val options = listOf(
-                        Triple(0, stringResource(R.string.sleep_off), stringResource(R.string.sleep_cancelled_msg)),
-                        Triple(1, stringResource(R.string.sleep_end_of_track), stringResource(R.string.sleep_end_msg)),
-                        Triple(2, stringResource(R.string.sleep_minutes_label, 15), stringResource(R.string.sleep_minutes_msg, 15L)),
-                        Triple(3, stringResource(R.string.sleep_minutes_label, 30), stringResource(R.string.sleep_minutes_msg, 30L)),
-                        Triple(4, stringResource(R.string.sleep_minutes_label, 60), stringResource(R.string.sleep_minutes_msg, 60L)),
+                        0 to stringResource(R.string.sleep_off),
+                        1 to stringResource(R.string.sleep_end_of_track),
+                        2 to stringResource(R.string.sleep_minutes_label, 15),
+                        3 to stringResource(R.string.sleep_minutes_label, 30),
+                        4 to stringResource(R.string.sleep_minutes_label, 60),
                     )
-                    options.forEach { (option, label, message) ->
+                    options.forEach { (option, label) ->
                         TextButton(
                             onClick = {
                                 sleepDialogOpen = false
-                                scope.launch {
-                                    applySleepOption(option)
-                                    snackbar.showSnackbar(message, duration = SnackbarDuration.Short)
-                                }
+                                scope.launch { applySleepOption(option) }
                             },
                             modifier = Modifier.fillMaxWidth(),
                         ) {

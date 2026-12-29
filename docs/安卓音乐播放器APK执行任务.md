@@ -174,6 +174,7 @@ curl -L -o E:/programefiles/_installers/OpenJDK17U-jdk_x64_windows_hotspot_17.0.
 | 2026-12-29 | v1.0.6（versionCode 7）修复 | 用户报告两项回归：① 无法播放 → 定位到 v1.0.5 为定时关闭覆写的 `MediaSession.Callback.onConnect`（自定义命令需在连接时放行，改变了默认连接结果语义）；回退该覆写恢复默认连接，定时关闭改用**应用内广播**（`Intent.setPackage` 直达服务，registerReceiver 接收），播放链路回到 v1.0.3 已验证状态；同时 `resolve()` 加兜底：元数据查询失败时直接按 id 拼 URI，保证点击必响。② 隐藏管理显示 `#数字` → 根因是隐藏的歌已不在曲库列表里，按 id 在列表内查不到；新增 `MusicRepository.songsByIds()`（IN 查询），PlayerRoot 维护 `hiddenSongTitles` 映射并传入对话框。重出包 2.57MB |
 | 2026-12-29 | v1.0.7（versionCode 8）热修 | 用户报告 v1.0.6 **应用无法打开**：根因是 Android 13+ 动态注册广播接收器必须声明 `RECEIVER_EXPORTED/RECEIVER_NOT_EXPORTED`，否则抛 SecurityException；播放服务在应用启动绑定时创建，服务崩溃连带应用进程被杀。修复：改用 `ContextCompat.registerReceiver(..., RECEIVER_NOT_EXPORTED)`（兼容全版本）。同日起：项目初始化 git 仓库（此前无版本控制导致无法回退旧版本）；`releases/` 目录开始归档每个版本的签名 APK。重出包 2.57MB |
 | 2026-12-29 | v1.0.8（versionCode 9） | 用户确认播放已恢复。四项调整：① 月亮（定时关闭）图标从播放控制行移到播放页顶栏右侧（与下滑箭头同行，SpaceBetween）；② 进度条指针从细竖条改回 14dp 圆形；③ 播放页控制行最左"交叉箭头"图标确认为随机播放开关（保留）；④ 定时关闭对话框选项前显示对勾标记当前选择，选择持久化到 LibraryPrefs（sleep_timer_option），重开对话框可见。重出包 2.57MB，归档 releases/HMusic-1.0.8.apk |
+| 2026-12-29 | v1.0.9（versionCode 10） | 收藏功能落地（用户确认方案后实施）：LibraryPrefs 增 liked_song_ids；列表行尾小心形（Favorite/FavoriteBorder，收藏瞬间 1.5→1.0 回弹）；播放页控制行首位大心形；顶栏"只看收藏"切换（红心/描边心）；空收藏单独空态。定时关闭对话框：宽 280dp（usePlatformDefaultWidth=false）、选项 Row 左对齐、对勾前置、默认勾"不开启"（sleepTimerOption 默认 0）。指针改淡紫圆点（0xFFB6A6E7）+ 红色径向渐变光晕。无封面占位块（播放页）增加 9s 旋转暖色 sweep 渐变 + H 字母 2.2s 呼吸缩放。重出包 2.59MB，归档 releases/HMusic-1.0.9.apk |
 
 ## 7. 回退与清理
 
