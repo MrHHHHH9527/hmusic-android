@@ -2,6 +2,7 @@ package com.jhkj.localmusic.ui
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.gestures.detectVerticalDragGestures
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -19,6 +20,7 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Bedtime
+import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.KeyboardArrowDown
 import androidx.compose.material.icons.filled.Pause
 import androidx.compose.material.icons.filled.PlayArrow
@@ -41,8 +43,10 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.rememberSliderState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
@@ -75,9 +79,28 @@ fun NowPlayingScreen(
     onCycleRepeat: () -> Unit,
     onSetSleepTimer: (minutes: Long?, endOfTrack: Boolean) -> Unit,
 ) {
+    val context = androidx.compose.ui.platform.LocalContext.current
     val scope = rememberCoroutineScope()
     val snackbar = remember { SnackbarHostState() }
     var sleepDialogOpen by remember { mutableStateOf(false) }
+    var sleepOption by remember { mutableIntStateOf(-1) }
+    val prefs = remember { com.jhkj.localmusic.data.LibraryPrefs(context) }
+
+    suspend fun applySleepOption(option: Int) {
+        prefs.setSleepTimerOption(option)
+        sleepOption = option
+        when (option) {
+            0 -> onSetSleepTimer(null, false)
+            1 -> onSetSleepTimer(null, true)
+            2 -> onSetSleepTimer(15L, false)
+            3 -> onSetSleepTimer(30L, false)
+            4 -> onSetSleepTimer(60L, false)
+        }
+    }
+
+    LaunchedEffect(sleepDialogOpen) {
+        if (sleepDialogOpen) sleepOption = prefs.sleepTimerOption() ?: -1
+    }
     Box(
         Modifier
             .fillMaxSize()
@@ -102,11 +125,22 @@ fun NowPlayingScreen(
                 .padding(16.dp),
             horizontalAlignment = Alignment.CenterHorizontally,
         ) {
-            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+            Row(
+                Modifier.fillMaxWidth(),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.SpaceBetween,
+            ) {
                 IconButton(onClick = onClose) {
                     Icon(
                         Icons.Filled.KeyboardArrowDown,
                         contentDescription = stringResource(R.string.now_playing),
+                    )
+                }
+                IconButton(onClick = { sleepDialogOpen = true }) {
+                    Icon(
+                        Icons.Filled.Bedtime,
+                        contentDescription = stringResource(R.string.sleep_timer),
+                        tint = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
                 }
             }
@@ -156,12 +190,11 @@ fun NowPlayingScreen(
                 onValueChangeFinished = { onSeek((sliderState.value * durationMs).toLong()) },
                 modifier = Modifier.fillMaxWidth(),
                 thumb = {
-                    // 指针：宽度 3dp 的细竖条，高度只比轨道上下各长 3dp
+                    // 指针：圆形（进度 1 秒更新一次）
                     Box(
                         Modifier
-                            .width(3.dp)
-                            .height(10.dp)
-                            .background(MaterialTheme.colorScheme.primary, RoundedCornerShape(1.dp))
+                            .size(14.dp)
+                            .background(MaterialTheme.colorScheme.primary, CircleShape)
                     )
                 },
             )
@@ -243,13 +276,6 @@ fun NowPlayingScreen(
                         },
                     )
                 }
-                IconButton(onClick = { sleepDialogOpen = true }) {
-                    Icon(
-                        Icons.Filled.Bedtime,
-                        contentDescription = stringResource(R.string.sleep_timer),
-                        tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                    )
-                }
             }
         }
 
@@ -262,43 +288,41 @@ fun NowPlayingScreen(
     }
 
     if (sleepDialogOpen) {
-        val confirm: (String) -> Unit = { message ->
-            sleepDialogOpen = false
-            scope.launch { snackbar.showSnackbar(message, duration = SnackbarDuration.Short) }
-        }
         AlertDialog(
             onDismissRequest = { sleepDialogOpen = false },
             title = { Text(stringResource(R.string.sleep_timer)) },
             text = {
                 Column {
-                    val offLabel = stringResource(R.string.sleep_off)
-                    val endLabel = stringResource(R.string.sleep_end_of_track)
-                    val offMsg = stringResource(R.string.sleep_cancelled_msg)
-                    val endMsg = stringResource(R.string.sleep_end_msg)
-                    listOf(
-                        offLabel to {
-                            onSetSleepTimer(null, false)
-                            confirm(offMsg)
-                        },
-                        endLabel to {
-                            onSetSleepTimer(null, true)
-                            confirm(endMsg)
-                        },
-                    ).forEach { (label, action) ->
-                        TextButton(onClick = action, modifier = Modifier.fillMaxWidth()) {
-                            Text(label, modifier = Modifier.fillMaxWidth(), textAlign = TextAlign.Start)
-                        }
-                    }
-                    listOf(15L, 30L, 60L).forEach { minutes ->
-                        val label = stringResource(R.string.sleep_minutes_msg, minutes)
+                    val options = listOf(
+                        Triple(0, stringResource(R.string.sleep_off), stringResource(R.string.sleep_cancelled_msg)),
+                        Triple(1, stringResource(R.string.sleep_end_of_track), stringResource(R.string.sleep_end_msg)),
+                        Triple(2, stringResource(R.string.sleep_minutes_label, 15), stringResource(R.string.sleep_minutes_msg, 15L)),
+                        Triple(3, stringResource(R.string.sleep_minutes_label, 30), stringResource(R.string.sleep_minutes_msg, 30L)),
+                        Triple(4, stringResource(R.string.sleep_minutes_label, 60), stringResource(R.string.sleep_minutes_msg, 60L)),
+                    )
+                    options.forEach { (option, label, message) ->
                         TextButton(
                             onClick = {
-                                onSetSleepTimer(minutes, false)
-                                confirm(label)
+                                sleepDialogOpen = false
+                                scope.launch {
+                                    applySleepOption(option)
+                                    snackbar.showSnackbar(message, duration = SnackbarDuration.Short)
+                                }
                             },
                             modifier = Modifier.fillMaxWidth(),
                         ) {
-                            Text(label, modifier = Modifier.fillMaxWidth(), textAlign = TextAlign.Start)
+                            if (sleepOption == option) {
+                                Icon(
+                                    Icons.Filled.Check,
+                                    contentDescription = null,
+                                    tint = MaterialTheme.colorScheme.primary,
+                                    modifier = Modifier.size(18.dp),
+                                )
+                                Spacer(Modifier.width(8.dp))
+                            } else {
+                                Spacer(Modifier.width(26.dp))
+                            }
+                            Text(label, textAlign = TextAlign.Start)
                         }
                     }
                 }
