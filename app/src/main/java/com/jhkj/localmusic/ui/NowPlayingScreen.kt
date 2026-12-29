@@ -1,7 +1,6 @@
 package com.jhkj.localmusic.ui
 
 import androidx.compose.foundation.background
-import androidx.compose.foundation.gestures.detectVerticalDragGestures
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -53,9 +52,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
@@ -143,18 +140,7 @@ fun NowPlayingScreen(
                 modifier = Modifier
                     .fillMaxWidth(0.85f)
                     .aspectRatio(1f)
-                    .clip(RoundedCornerShape(20.dp))
-                    .pointerInput(Unit) {
-                        // 下滑手势关闭播放页（仅封面区域，避免与进度条拖动冲突）
-                        var accumulated = 0f
-                        detectVerticalDragGestures(
-                            onDragStart = { accumulated = 0f },
-                            onVerticalDrag = { _, dragAmount ->
-                                accumulated += dragAmount
-                                if (accumulated > 240f) onClose()
-                            },
-                        )
-                    },
+                    .clip(RoundedCornerShape(20.dp)),
             ) {
                 when (painter.state.value) {
                     is AsyncImagePainter.State.Success -> SubcomposeAsyncImageContent()
@@ -181,15 +167,28 @@ fun NowPlayingScreen(
 
             val durationMs = state.durationMs.coerceAtLeast(1L)
             val sliderState = rememberSliderState(0f, 0, 0f..1f)
-            // 拖动期间冻结每秒一次的进度回写，否则圆点会被拉回
+            // 拖动期间冻结每秒一次的进度回写：交互源 + 拖动回调 + isDragging 三重判定
+            val sliderInteractions = remember { androidx.compose.foundation.interaction.MutableInteractionSource() }
+            var interacting by remember { mutableStateOf(false) }
             var dragInProgress by remember { mutableStateOf(false) }
+            LaunchedEffect(sliderInteractions) {
+                sliderInteractions.interactions.collect { interaction ->
+                    when (interaction) {
+                        is androidx.compose.foundation.interaction.PressInteraction.Press -> interacting = true
+                        is androidx.compose.foundation.interaction.PressInteraction.Release,
+                        is androidx.compose.foundation.interaction.PressInteraction.Cancel -> interacting = false
+                        else -> Unit
+                    }
+                }
+            }
             SideEffect {
-                if (!dragInProgress && !sliderState.isDragging) {
+                if (!interacting && !dragInProgress && !sliderState.isDragging) {
                     sliderState.value = (state.positionMs.toFloat() / durationMs).coerceIn(0f, 1f)
                 }
             }
             Slider(
                 state = sliderState,
+                interactionSource = sliderInteractions,
                 onValueChange = { dragInProgress = true },
                 onValueChangeFinished = {
                     dragInProgress = false
@@ -197,33 +196,12 @@ fun NowPlayingScreen(
                 },
                 modifier = Modifier.fillMaxWidth(),
                 thumb = {
-                    // 指针：与页面同色的底盘遮住轨道（避免黑圈）+ 红色光晕环 + 淡紫圆点
-                    Box(contentAlignment = Alignment.Center) {
-                        Box(
-                            Modifier
-                                .size(24.dp)
-                                .background(MaterialTheme.colorScheme.background, CircleShape)
-                        )
-                        Box(
-                            Modifier
-                                .size(24.dp)
-                                .background(
-                                    Brush.radialGradient(
-                                        0f to Color(0x00FF5252),
-                                        0.45f to Color(0x00FF5252),
-                                        0.62f to Color(0xAAFF5252),
-                                        0.8f to Color(0x33FF5252),
-                                        1f to Color(0x00FF5252),
-                                    ),
-                                    CircleShape,
-                                )
-                        )
-                        Box(
-                            Modifier
-                                .size(13.dp)
-                                .background(Color(0xFFB6A6E7), CircleShape)
-                        )
-                    }
+                    // 指针：仅淡紫圆点，无底盘无光晕
+                    Box(
+                        Modifier
+                            .size(14.dp)
+                            .background(Color(0xFFB6A6E7), CircleShape)
+                    )
                 },
             )
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
