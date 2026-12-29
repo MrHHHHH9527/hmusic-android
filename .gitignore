@@ -1,0 +1,19 @@
+## Build outputs
+build/
+app/build/
+.gradle/
+.kotlin/
+
+## Local / machine-specific
+local.properties
+*.iml
+.idea/
+captures/
+.externalNativeBuild/
+.cxx/
+
+## Keystore: never lose or commit once the app is installed from it
+keystore/*.jks
+keystore/*.keystore
+keystore/keystore.properties
+releases/
