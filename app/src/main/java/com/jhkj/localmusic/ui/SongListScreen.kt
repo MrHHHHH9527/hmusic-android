@@ -85,6 +85,7 @@ import com.jhkj.localmusic.data.SortOrder
 import com.jhkj.localmusic.ui.artwork.albumArtModel
 
 internal fun formatDuration(ms: Long): String {
+    if (ms < 0) return "--:--" // TIME_UNSET 等无效值
     val totalSec = ms / 1000
     return "%d:%02d".format(totalSec / 60, totalSec % 60)
 }
@@ -97,6 +98,7 @@ fun SongListScreen(
     sortOrder: SortOrder,
     searchQuery: String,
     playingSongId: Long?,
+    isPlayingNow: Boolean,
     hiddenSongIds: Set<Long>,
     hiddenFolders: Set<String>,
     hiddenSongTitles: Map<Long, String>,
@@ -352,6 +354,7 @@ fun SongListScreen(
                         SongRow(
                             song = song,
                             isPlaying = song.id == playingSongId,
+                            isPlayingNow = isPlayingNow,
                             liked = song.id in likedIds,
                             menuOpen = menuSongId == song.id,
                             onMenuChange = { open -> menuSongId = if (open) song.id else null },
@@ -452,6 +455,7 @@ private fun HiddenRow(label: String, onUnhide: () -> Unit) {
 private fun SongRow(
     song: Song,
     isPlaying: Boolean,
+    isPlayingNow: Boolean,
     liked: Boolean,
     menuOpen: Boolean,
     onMenuChange: (Boolean) -> Unit,
@@ -480,7 +484,10 @@ private fun SongRow(
             ) {
                 when (painter.state.value) {
                     is AsyncImagePainter.State.Success -> SubcomposeAsyncImageContent()
-                    else -> ArtworkPlaceholder(Modifier.matchParentSize())
+                    else -> ArtworkPlaceholder(
+                        Modifier.matchParentSize(),
+                        label = song.title.trim().firstOrNull()?.uppercaseChar()?.toString() ?: "H",
+                    )
                 }
             }
             Spacer(Modifier.width(12.dp))
@@ -506,7 +513,7 @@ private fun SongRow(
             }
             Spacer(Modifier.width(8.dp))
             if (isPlaying) {
-                PlayingIndicator(color = MaterialTheme.colorScheme.primary)
+                PlayingIndicator(color = MaterialTheme.colorScheme.primary, animating = isPlayingNow)
                 Spacer(Modifier.width(6.dp))
             }
             LikeButton(liked = liked, onToggle = { onToggleLike(song) })
@@ -604,30 +611,44 @@ private fun EmptyFavorites(modifier: Modifier = Modifier) {
     }
 }
 
-/** 正在播放行的三根跳动小竖条。 */
+/** 正在播放行的三根小竖条：播放时跳动，暂停时静止。 */
 @Composable
-private fun PlayingIndicator(color: Color) {
-    val infinite = rememberInfiniteTransition(label = "eq")
-    val bars = (0..2).map { i ->
-        infinite.animateFloat(
-            initialValue = 0.3f,
-            targetValue = 1f,
-            animationSpec = infiniteRepeatable(
-                animation = tween(420, delayMillis = i * 140, easing = LinearEasing),
-                repeatMode = RepeatMode.Reverse,
-            ),
-            label = "eq$i",
-        )
-    }
-    Row(verticalAlignment = Alignment.Bottom) {
-        bars.forEach { bar ->
-            Box(
-                Modifier
-                    .padding(horizontal = 1.dp)
-                    .width(3.dp)
-                    .height(4.dp + 8.dp * bar.value)
-                    .background(color, RoundedCornerShape(1.dp)),
+private fun PlayingIndicator(color: Color, animating: Boolean) {
+    if (animating) {
+        val infinite = rememberInfiniteTransition(label = "eq")
+        val bars = (0..2).map { i ->
+            infinite.animateFloat(
+                initialValue = 0.3f,
+                targetValue = 1f,
+                animationSpec = infiniteRepeatable(
+                    animation = tween(420, delayMillis = i * 140, easing = LinearEasing),
+                    repeatMode = RepeatMode.Reverse,
+                ),
+                label = "eq$i",
             )
+        }
+        Row(verticalAlignment = Alignment.Bottom) {
+            bars.forEach { bar ->
+                Box(
+                    Modifier
+                        .padding(horizontal = 1.dp)
+                        .width(3.dp)
+                        .height(4.dp + 8.dp * bar.value)
+                        .background(color, RoundedCornerShape(1.dp)),
+                )
+            }
+        }
+    } else {
+        Row(verticalAlignment = Alignment.Bottom) {
+            repeat(3) {
+                Box(
+                    Modifier
+                        .padding(horizontal = 1.dp)
+                        .width(3.dp)
+                        .height(8.dp)
+                        .background(color.copy(alpha = 0.5f), RoundedCornerShape(1.dp)),
+                )
+            }
         }
     }
 }

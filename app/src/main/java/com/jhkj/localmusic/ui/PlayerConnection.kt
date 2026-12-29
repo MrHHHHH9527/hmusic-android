@@ -59,7 +59,7 @@ class PlayerConnection(private val context: Context) {
             }
         }
 
-        // 冷启动恢复上次队列与进度，保持暂停（setMediaItems 不调用 prepare/play）。
+        // 冷启动恢复上次队列：prepare 使时长/拖动立即可用，但不 play（保持暂停）。
         if (session.currentMediaItem == null && session.mediaItemCount == 0) {
             stateStore.load()?.let { saved ->
                 val items = saved.mediaIds.map(Song::mediaItemFor)
@@ -68,6 +68,7 @@ class PlayerConnection(private val context: Context) {
                     ?.takeIf { it >= 0 }
                     ?: 0
                 session.setMediaItems(items, index, saved.positionMs)
+                session.prepare()
             }
         }
     }

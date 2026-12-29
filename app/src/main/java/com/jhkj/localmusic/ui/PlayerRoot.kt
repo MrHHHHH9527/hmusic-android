@@ -145,6 +145,7 @@ fun PlayerRoot(connection: PlayerConnection) {
             sortOrder = sortOrder,
             searchQuery = searchQuery,
             playingSongId = uiState.playingSongId,
+            isPlayingNow = uiState.isPlaying,
             hiddenSongIds = hiddenSongIds,
             hiddenFolders = hiddenFolders,
             hiddenSongTitles = hiddenSongTitles,

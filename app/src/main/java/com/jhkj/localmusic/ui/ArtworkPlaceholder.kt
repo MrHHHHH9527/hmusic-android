@@ -25,11 +25,16 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.sp
 
 /**
- * 无封面时的占位块：暖色底 + 居中 "H"（品牌字母）。
- * big=true 用于播放页大图（更大字号 + 缓慢旋转的暖色渐变与呼吸动画）。
+ * 无封面时的占位块：暖色底 + 居中歌曲首字（默认品牌字母 H）。
+ * big=true 用于播放页大图（更大字号）；animated=true 加旋转渐变与呼吸动画。
  */
 @Composable
-fun ArtworkPlaceholder(modifier: Modifier = Modifier, big: Boolean = false, animated: Boolean = false) {
+fun ArtworkPlaceholder(
+    modifier: Modifier = Modifier,
+    big: Boolean = false,
+    animated: Boolean = false,
+    label: String = "H",
+) {
     val dark = isSystemInDarkTheme()
     val background = if (dark) Color(0xFF42382C) else Color(0xFFEBDFCB)
     val glyph = if (dark) Color(0xFFD8B78E) else Color(0xFFA8835B)
@@ -62,7 +67,7 @@ fun ArtworkPlaceholder(modifier: Modifier = Modifier, big: Boolean = false, anim
                 }
             }
             Text(
-                text = "H",
+                text = label,
                 style = MaterialTheme.typography.displayLarge.copy(fontSize = 88.sp),
                 color = glyph,
                 fontWeight = FontWeight.SemiBold,
@@ -73,7 +78,7 @@ fun ArtworkPlaceholder(modifier: Modifier = Modifier, big: Boolean = false, anim
             )
         } else {
             Text(
-                text = "H",
+                text = label,
                 style = MaterialTheme.typography.titleMedium,
                 color = glyph,
                 fontWeight = FontWeight.SemiBold,

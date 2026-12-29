@@ -76,7 +76,11 @@ fun MiniPlayer(
             ) {
                 when (painter.state.value) {
                     is AsyncImagePainter.State.Success -> SubcomposeAsyncImageContent()
-                    else -> ArtworkPlaceholder(Modifier.matchParentSize())
+                    else -> ArtworkPlaceholder(
+                        Modifier.matchParentSize(),
+                        label = item?.mediaMetadata?.title?.toString()
+                            ?.trim()?.firstOrNull()?.uppercaseChar()?.toString() ?: "H",
+                    )
                 }
             }
             Spacer(Modifier.width(12.dp))

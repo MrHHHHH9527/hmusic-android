@@ -208,6 +208,8 @@ fun NowPlayingScreen(
             }
 
             val item = state.currentMediaItem
+            val firstChar = item?.mediaMetadata?.title?.toString()
+                ?.trim()?.firstOrNull()?.uppercaseChar()?.toString() ?: "H"
             SubcomposeAsyncImage(
                 model = item?.artworkModel(),
                 contentDescription = null,
@@ -218,7 +220,12 @@ fun NowPlayingScreen(
             ) {
                 when (painter.state.value) {
                     is AsyncImagePainter.State.Success -> SubcomposeAsyncImageContent()
-                    else -> ArtworkPlaceholder(Modifier.matchParentSize(), big = true, animated = true)
+                    else -> ArtworkPlaceholder(
+                        Modifier.matchParentSize(),
+                        big = true,
+                        animated = true,
+                        label = firstChar,
+                    )
                 }
             }
             Spacer(Modifier.height(20.dp))
