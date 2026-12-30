@@ -4,13 +4,23 @@
     android:height="108dp"
     android:viewportWidth="108"
     android:viewportHeight="108">
+    <!-- 音符主体（略缩小让位右下角徽章） -->
     <group
-        android:scaleX="3"
-        android:scaleY="3"
-        android:translateX="18"
-        android:translateY="18">
+        android:scaleX="2.6"
+        android:scaleY="2.6"
+        android:translateX="22"
+        android:translateY="20">
         <path
             android:fillColor="#FFFFFFFF"
             android:pathData="M12,3v10.55c-0.59,-0.34 -1.27,-0.55 -2,-0.55 -2.21,0 -4,1.79 -4,4s1.79,4 4,4 4,-1.79 4,-4V7h4V3H12z" />
+    </group>
+    <!-- 右下角徽章：白色圆 + 绿色 H（位于自适应图标安全区内，圆 mask 不会裁掉） -->
+    <group>
+        <path
+            android:fillColor="#FFFFFFFF"
+            android:pathData="M61,76 a15,15 0 1,0 30,0 a15,15 0 1,0 -30,0 z" />
+        <path
+            android:fillColor="#FF1DB954"
+            android:pathData="M70.5,68 h4.5 v16 h-4.5 z M77,68 h4.5 v16 h-4.5 z M70.5,73.5 h11 v5 h-11 z" />
     </group>
 </vector>
