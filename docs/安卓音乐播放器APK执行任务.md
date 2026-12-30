@@ -185,6 +185,7 @@ curl -L -o E:/programefiles/_installers/OpenJDK17U-jdk_x64_windows_hotspot_17.0.
 | 2026-12-30 | v1.0.17（versionCode 18） | 用户发现列表显示 42s 而播放页右侧 41s → 列表时长来自 MediaStore 估算值，播放页来自播放器实测文件时长（mp3 两者常见 ±1s 偏差，实测值更准）。对齐策略：正在播放的歌曲，其列表行时长实时替换为播放器实测时长（displayed 计算中 map 替换，remember 键含 playingSongId/durationMs，不随每秒位置刷新重算）；其余歌曲保持媒体库估算值，播到时同样对齐。重出包 2.57MB，归档 releases/HMusic-1.0.17.apk |
 | 2026-12-30 | v1.0.18（versionCode 19） | 桌面图标右下角增加白色圆徽章 + 绿色 H 字母（音符缩小让位）。技术要点：自适应图标会被启动器圆 mask 裁剪，徽章圆心 (76,76) r15 的最远点距画布中心约 46 < 裁剪半径 54，各形状面罩下均可完整显示；API 24/25 回退图标同步更新。重出包 2.57MB，归档 releases/HMusic-1.0.18.apk |
 | 2026-12-30 | v1.0.19（versionCode 20） | 图标设计调整：音符恢复居中原始大小（scale 3 / translate 18），右下角白色徽章叠压音符一角，形成印章式叠压效果。重出包 2.57MB，归档 releases/HMusic-1.0.19.apk |
+| 2026-12-30 | v1.0.20（versionCode 21） | 图标定稿：去掉右下徽章（用户反馈突兀），音符居中不变，绿色 H 字母写入音符头部白色圆圈内（头部圆画布坐标圆心 54,69 半径 12，H 尺寸 10×11，圆内边距充足）。重出包 2.57MB，归档 releases/HMusic-1.0.20.apk |
 
 ## 7. 回退与清理
 
