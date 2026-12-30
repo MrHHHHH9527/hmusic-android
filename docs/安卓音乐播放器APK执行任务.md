@@ -180,6 +180,7 @@ curl -L -o E:/programefiles/_installers/OpenJDK17U-jdk_x64_windows_hotspot_17.0.
 | 2026-12-29 | v1.0.12（versionCode 13）修复 | 用户截图证实：此 Compose 版本的 Material3 Slider 为"粗轨道"风格（轨道 ~20dp 厚、圆点嵌在轨道内、右端有默认停点），样式参数无法改出"细线+外置圆点"。放弃调参，**进度条完全自绘**（ProgressSlider）：4dp 细轨道（已播=primary / 未播=surfaceContainerHighest）+ 14dp 淡紫圆点外置滑动，触摸区 28dp；手势 = detectTapGestures（点按跳转）+ detectHorizontalDragGestures（拖动，dragFraction 本地驱动天然冻结回写，松手跳转）。同时移除 M3 Slider 相关代码。已知现象备注：用户通过微信传入的 mp3 若未被 MediaStore 索引，服务端 resolve 走兜底（仅 id+URI）→ 播放页显示"未知歌曲"，功能正常；后续可触发媒体扫描改善。重出包 2.57MB，归档 releases/HMusic-1.0.12.apk |
 | 2026-12-29 | v1.0.13（versionCode 14）修复 | 用户反馈拖动/点按后圆点回原点 + 右侧时间乱码（截图显示 -1537222867280912:-55 = TIME_UNSET）→ 根因：冷启动恢复只 setMediaItems 未 prepare，时长未知、seek 无效。修复：恢复后 `prepare()` 但不 `play()`（保持暂停）。同轮：占位块显示歌曲首字（列表行/迷你条/播放页大图，未知显示 H，ArtworkPlaceholder 增加 label 参数）；三根竖杠仅播放时跳动、暂停时静止（SongListScreen 增 isPlayingNow 参数）；formatDuration 对负值返回 "--:--"。重出包 2.57MB，归档 releases/HMusic-1.0.13.apk |
 | 2026-12-30 | v1.0.14（versionCode 15） | 用户澄清占位块规则：**列表小框 = 歌名首字；播放页大框 = 品牌字母 H（旋转渐变与呼吸动画不变）**。按此修正（v1.0.14 初版曾把播放页也改成首字，已回退）。同轮：播放页/迷你条的歌名、歌手、封面改为**以曲库数据优先**（currentSong 从列表查得，播放器元数据兜底），修复未索引歌曲在播放页显示"未知歌曲"的问题；冷启动恢复 prepare 不 play（承接 v1.0.13）。重出包 2.57MB，归档 releases/HMusic-1.0.14.apk |
+| 2026-12-30 | v1.0.15（versionCode 16）修复 | 用户反馈进度条左侧时间两问题：① 歌曲走到最后显示 51s 而歌长 50s → mp3 时长为估算值，播放器在结尾的采样位置会略超标称时长，显示层将位置钳制在 [0, duration]；② 有时启动播放后走了一次仍显示 0:00 → 轮询协程若遇单次异常会整条死亡，此后只剩稀有事件刷新；改为 runCatching 容错，异常不再终止循环。另：播放器时长未就绪（TIME_UNSET）时回退曲库中该歌的 durationMs 作分母。重出包 2.57MB，归档 releases/HMusic-1.0.15.apk |
 
 ## 7. 回退与清理
 

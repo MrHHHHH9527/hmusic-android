@@ -100,7 +100,11 @@ class PlayerConnection(private val context: Context) {
     }
 
     fun seekTo(positionMs: Long) {
-        current()?.seekTo(positionMs)
+        current()?.let {
+            it.seekTo(positionMs)
+            // seek 瞬间立即同步一次界面，不等下一次轮询（最长 1s 滞后）
+            _state.value = snapshot(it)
+        }
     }
 
     fun toggleShuffle() {
