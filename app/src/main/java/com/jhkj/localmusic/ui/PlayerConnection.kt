@@ -52,10 +52,11 @@ class PlayerConnection(private val context: Context) {
         _state.value = snapshot(session)
 
         // 播放进度自然推进不触发 Player 事件，需定时拉取当前位置驱动进度条与时间显示。
+        // runCatching 防止单次异常（如服务短暂断连）终止整个轮询协程。
         scope.launch {
             while (isActive) {
                 delay(POSITION_POLL_MS)
-                _state.value = snapshot(session)
+                runCatching { _state.value = snapshot(session) }
             }
         }
 

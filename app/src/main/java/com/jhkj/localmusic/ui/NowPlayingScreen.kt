@@ -253,16 +253,23 @@ fun NowPlayingScreen(
             )
             Spacer(Modifier.height(12.dp))
 
-            val durationMs = state.durationMs.coerceAtLeast(1L)
+            val durationMs = when {
+                state.durationMs > 0 -> state.durationMs
+                // 播放器时长未就绪时回退曲库数据，避免分母异常
+                currentSong != null && currentSong.durationMs > 0 -> currentSong.durationMs
+                else -> 1L
+            }
+            // 位置钳制在时长以内（播放器在歌曲结尾的采样位置可能略超标称时长）
+            val shownPositionMs = state.positionMs.coerceIn(0L, durationMs)
             ProgressSlider(
-                positionFraction = state.positionMs.toFloat() / durationMs,
+                positionFraction = shownPositionMs.toFloat() / durationMs,
                 durationMs = durationMs,
                 onSeek = onSeek,
                 modifier = Modifier.fillMaxWidth(),
             )
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
                 Text(
-                    formatDuration(state.positionMs),
+                    formatDuration(shownPositionMs),
                     style = MaterialTheme.typography.labelSmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
