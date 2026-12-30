@@ -131,9 +131,20 @@ fun PlayerRoot(connection: PlayerConnection) {
 
     BackHandler(enabled = nowPlayingOpen) { nowPlayingOpen = false }
 
-    val displayed = remember(library, sortOrder, searchQuery, onlyLiked, likedIds) {
+    val displayed = remember(
+        library, sortOrder, searchQuery, onlyLiked, likedIds,
+        uiState.playingSongId, uiState.durationMs,
+    ) {
         library?.songs
             ?.filter { !onlyLiked || it.id in likedIds }
+            // 正在播放的歌用播放器实测时长替换媒体库估算值，保证列表与播放页一致
+            ?.map { song ->
+                if (song.id == uiState.playingSongId && uiState.durationMs > 0) {
+                    song.copy(durationMs = uiState.durationMs)
+                } else {
+                    song
+                }
+            }
             ?.let { repository.sort(repository.filter(it, searchQuery), sortOrder) }
             .orEmpty()
     }

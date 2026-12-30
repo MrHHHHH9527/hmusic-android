@@ -181,6 +181,7 @@ curl -L -o E:/programefiles/_installers/OpenJDK17U-jdk_x64_windows_hotspot_17.0.
 | 2026-12-29 | v1.0.13（versionCode 14）修复 | 用户反馈拖动/点按后圆点回原点 + 右侧时间乱码（截图显示 -1537222867280912:-55 = TIME_UNSET）→ 根因：冷启动恢复只 setMediaItems 未 prepare，时长未知、seek 无效。修复：恢复后 `prepare()` 但不 `play()`（保持暂停）。同轮：占位块显示歌曲首字（列表行/迷你条/播放页大图，未知显示 H，ArtworkPlaceholder 增加 label 参数）；三根竖杠仅播放时跳动、暂停时静止（SongListScreen 增 isPlayingNow 参数）；formatDuration 对负值返回 "--:--"。重出包 2.57MB，归档 releases/HMusic-1.0.13.apk |
 | 2026-12-30 | v1.0.14（versionCode 15） | 用户澄清占位块规则：**列表小框 = 歌名首字；播放页大框 = 品牌字母 H（旋转渐变与呼吸动画不变）**。按此修正（v1.0.14 初版曾把播放页也改成首字，已回退）。同轮：播放页/迷你条的歌名、歌手、封面改为**以曲库数据优先**（currentSong 从列表查得，播放器元数据兜底），修复未索引歌曲在播放页显示"未知歌曲"的问题；冷启动恢复 prepare 不 play（承接 v1.0.13）。重出包 2.57MB，归档 releases/HMusic-1.0.14.apk |
 | 2026-12-30 | v1.0.15（versionCode 16）修复 | 用户反馈进度条左侧时间两问题：① 歌曲走到最后显示 51s 而歌长 50s → mp3 时长为估算值，播放器在结尾的采样位置会略超标称时长，显示层将位置钳制在 [0, duration]；② 有时启动播放后走了一次仍显示 0:00 → 轮询协程若遇单次异常会整条死亡，此后只剩稀有事件刷新；改为 runCatching 容错，异常不再终止循环。另：播放器时长未就绪（TIME_UNSET）时回退曲库中该歌的 durationMs 作分母。重出包 2.57MB，归档 releases/HMusic-1.0.15.apk |
+| 2026-12-30 | v1.0.16（versionCode 17） | 用户反馈播放中拖回起点后"圆点走了一次，左侧时间还是 0:00" → seek 后界面要等下一次轮询（最长 1s）才同步，叠加整秒格式化（<1s 显示 0:00）造成滞后感。修复：PlayerConnection.seekTo 在 seekTo 后立即 snapshot 同步一次 StateFlow，拖动/点按松手的瞬间圆点与时间即到位，之后恢复 1s 节奏。备注：拖回起点后开始播放的前 1 秒显示 0:00 属整秒格式的正常表现。重出包 2.57MB，归档 releases/HMusic-1.0.16.apk |
 
 ## 7. 回退与清理
 
