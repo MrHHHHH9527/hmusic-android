@@ -183,6 +183,7 @@ curl -L -o E:/programefiles/_installers/OpenJDK17U-jdk_x64_windows_hotspot_17.0.
 | 2026-12-30 | v1.0.15（versionCode 16）修复 | 用户反馈进度条左侧时间两问题：① 歌曲走到最后显示 51s 而歌长 50s → mp3 时长为估算值，播放器在结尾的采样位置会略超标称时长，显示层将位置钳制在 [0, duration]；② 有时启动播放后走了一次仍显示 0:00 → 轮询协程若遇单次异常会整条死亡，此后只剩稀有事件刷新；改为 runCatching 容错，异常不再终止循环。另：播放器时长未就绪（TIME_UNSET）时回退曲库中该歌的 durationMs 作分母。重出包 2.57MB，归档 releases/HMusic-1.0.15.apk |
 | 2026-12-30 | v1.0.16（versionCode 17） | 用户反馈播放中拖回起点后"圆点走了一次，左侧时间还是 0:00" → seek 后界面要等下一次轮询（最长 1s）才同步，叠加整秒格式化（<1s 显示 0:00）造成滞后感。修复：PlayerConnection.seekTo 在 seekTo 后立即 snapshot 同步一次 StateFlow，拖动/点按松手的瞬间圆点与时间即到位，之后恢复 1s 节奏。备注：拖回起点后开始播放的前 1 秒显示 0:00 属整秒格式的正常表现。重出包 2.57MB，归档 releases/HMusic-1.0.16.apk |
 | 2026-12-30 | v1.0.17（versionCode 18） | 用户发现列表显示 42s 而播放页右侧 41s → 列表时长来自 MediaStore 估算值，播放页来自播放器实测文件时长（mp3 两者常见 ±1s 偏差，实测值更准）。对齐策略：正在播放的歌曲，其列表行时长实时替换为播放器实测时长（displayed 计算中 map 替换，remember 键含 playingSongId/durationMs，不随每秒位置刷新重算）；其余歌曲保持媒体库估算值，播到时同样对齐。重出包 2.57MB，归档 releases/HMusic-1.0.17.apk |
+| 2026-12-30 | v1.0.18（versionCode 19） | 桌面图标右下角增加白色圆徽章 + 绿色 H 字母（音符缩小让位）。技术要点：自适应图标会被启动器圆 mask 裁剪，徽章圆心 (76,76) r15 的最远点距画布中心约 46 < 裁剪半径 54，各形状面罩下均可完整显示；API 24/25 回退图标同步更新。重出包 2.57MB，归档 releases/HMusic-1.0.18.apk |
 
 ## 7. 回退与清理
 
