@@ -22,7 +22,9 @@
 
 ## 截图
 
-<!-- TODO: 在此粘贴应用截图，例如 <img src="screenshots/list.jpg" width="270"/> -->
+| 全部歌曲 | 播放页 | 收藏与播放中 |
+|:---:|:---:|:---:|
+| <img src="docs/screenshots/list.jpg" width="270"/> | <img src="docs/screenshots/player.jpg" width="270"/> | <img src="docs/screenshots/favorites.jpg" width="270"/> |
 
 ## 技术栈
 
