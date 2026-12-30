@@ -138,6 +138,10 @@ fun PlayerRoot(connection: PlayerConnection) {
             .orEmpty()
     }
 
+    // 当前播放歌曲在曲库中的完整信息（标题/歌手/专辑 id）。播放器侧元数据可能缺失
+    // （未被 MediaStore 索引的歌走 id+URI 兜底），UI 展示一律以曲库数据优先。
+    val currentSong = uiState.playingSongId?.let { id -> library?.songs?.find { it.id == id } }
+
     Box(Modifier.fillMaxSize()) {
         SongListScreen(
             library = library,
@@ -181,6 +185,7 @@ fun PlayerRoot(connection: PlayerConnection) {
         ) {
             MiniPlayer(
                 state = uiState,
+                currentSong = currentSong,
                 onOpen = { nowPlayingOpen = true },
                 onPlayPause = connection::playPause,
                 onNext = connection::next,
@@ -203,6 +208,7 @@ fun PlayerRoot(connection: PlayerConnection) {
     ) {
         NowPlayingScreen(
             state = uiState,
+            currentSong = currentSong,
             onClose = { nowPlayingOpen = false },
             onPlayPause = connection::playPause,
             onPrevious = connection::previous,

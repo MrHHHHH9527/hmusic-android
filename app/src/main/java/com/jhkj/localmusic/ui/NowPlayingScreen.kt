@@ -152,6 +152,7 @@ fun NowPlayingScreen(
     onSetSleepTimer: (minutes: Long?, endOfTrack: Boolean) -> Unit,
     liked: Boolean,
     onToggleLike: () -> Unit,
+    currentSong: com.jhkj.localmusic.data.Song?,
 ) {
     val context = androidx.compose.ui.platform.LocalContext.current
     val scope = rememberCoroutineScope()
@@ -208,10 +209,16 @@ fun NowPlayingScreen(
             }
 
             val item = state.currentMediaItem
-            val firstChar = item?.mediaMetadata?.title?.toString()
-                ?.trim()?.firstOrNull()?.uppercaseChar()?.toString() ?: "H"
+            // 展示信息以曲库数据（列表）优先，播放器元数据兜底
+            val displayTitle = currentSong?.title?.takeIf { it.isNotBlank() }
+                ?: item?.mediaMetadata?.title?.toString()?.takeIf { it.isNotBlank() }
+            val displayArtist = currentSong?.artist?.takeIf { it.isNotBlank() }
+                ?: item?.mediaMetadata?.artist?.toString()?.takeIf { it.isNotBlank() }
+            val artwork = currentSong
+                ?.let { com.jhkj.localmusic.ui.artwork.albumArtModel(it.albumId, it.id) }
+                ?: item?.artworkModel()
             SubcomposeAsyncImage(
-                model = item?.artworkModel(),
+                model = artwork,
                 contentDescription = null,
                 modifier = Modifier
                     .fillMaxWidth(0.85f)
@@ -224,20 +231,20 @@ fun NowPlayingScreen(
                         Modifier.matchParentSize(),
                         big = true,
                         animated = true,
-                        label = firstChar,
+                        label = "H", // 播放页大框固定品牌字母 H（首字仅在列表小框显示）
                     )
                 }
             }
             Spacer(Modifier.height(20.dp))
             Text(
-                text = item?.titleText() ?: "",
+                text = displayTitle ?: stringResource(R.string.unknown_title),
                 style = MaterialTheme.typography.titleLarge,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
                 textAlign = TextAlign.Center,
             )
             Text(
-                text = item?.artistText() ?: "",
+                text = displayArtist ?: stringResource(R.string.unknown_artist),
                 style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 maxLines = 1,

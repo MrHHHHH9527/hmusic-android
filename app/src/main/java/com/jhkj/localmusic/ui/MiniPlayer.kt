@@ -27,26 +27,18 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import androidx.media3.common.MediaItem
 import coil3.compose.AsyncImagePainter
 import coil3.compose.SubcomposeAsyncImage
 import coil3.compose.SubcomposeAsyncImageContent
 import com.jhkj.localmusic.R
+import com.jhkj.localmusic.data.Song
+import com.jhkj.localmusic.ui.artwork.albumArtModel
 import com.jhkj.localmusic.ui.artwork.artworkModel
-
-@Composable
-internal fun MediaItem.titleText(): String =
-    mediaMetadata.title?.toString()?.takeIf { it.isNotBlank() }
-        ?: stringResource(R.string.unknown_title)
-
-@Composable
-internal fun MediaItem.artistText(): String =
-    mediaMetadata.artist?.toString()?.takeIf { it.isNotBlank() }
-        ?: stringResource(R.string.unknown_artist)
 
 @Composable
 fun MiniPlayer(
     state: PlayerUiState,
+    currentSong: Song?,
     onOpen: () -> Unit,
     onPlayPause: () -> Unit,
     onNext: () -> Unit,
@@ -66,50 +58,58 @@ fun MiniPlayer(
                     .padding(horizontal = 12.dp, vertical = 8.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
-            val item = state.currentMediaItem
-            SubcomposeAsyncImage(
-                model = item?.artworkModel(),
-                contentDescription = null,
-                modifier = Modifier
-                    .size(44.dp)
-                    .clip(RoundedCornerShape(6.dp)),
-            ) {
-                when (painter.state.value) {
-                    is AsyncImagePainter.State.Success -> SubcomposeAsyncImageContent()
-                    else -> ArtworkPlaceholder(
-                        Modifier.matchParentSize(),
-                        label = item?.mediaMetadata?.title?.toString()
-                            ?.trim()?.firstOrNull()?.uppercaseChar()?.toString() ?: "H",
+                val item = state.currentMediaItem
+                // 展示信息以曲库数据（列表）优先，播放器元数据兜底
+                val displayTitle = currentSong?.title?.takeIf { it.isNotBlank() }
+                    ?: item?.mediaMetadata?.title?.toString()?.takeIf { it.isNotBlank() }
+                val displayArtist = currentSong?.artist?.takeIf { it.isNotBlank() }
+                    ?: item?.mediaMetadata?.artist?.toString()?.takeIf { it.isNotBlank() }
+                val artModel = currentSong
+                    ?.let { albumArtModel(it.albumId, it.id) }
+                    ?: item?.artworkModel()
+                SubcomposeAsyncImage(
+                    model = artModel,
+                    contentDescription = null,
+                    modifier = Modifier
+                        .size(44.dp)
+                        .clip(RoundedCornerShape(6.dp)),
+                ) {
+                    when (painter.state.value) {
+                        is AsyncImagePainter.State.Success -> SubcomposeAsyncImageContent()
+                        else -> ArtworkPlaceholder(
+                            Modifier.matchParentSize(),
+                            label = displayTitle?.trim()
+                                ?.firstOrNull()?.uppercaseChar()?.toString() ?: "H",
+                        )
+                    }
+                }
+                Spacer(Modifier.width(12.dp))
+                Column(Modifier.weight(1f)) {
+                    Text(
+                        text = displayTitle ?: stringResource(R.string.unknown_title),
+                        style = MaterialTheme.typography.bodyMedium,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                    )
+                    Text(
+                        text = displayArtist ?: stringResource(R.string.unknown_artist),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
                     )
                 }
-            }
-            Spacer(Modifier.width(12.dp))
-            Column(Modifier.weight(1f)) {
-                Text(
-                    text = item?.titleText() ?: "",
-                    style = MaterialTheme.typography.bodyMedium,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                )
-                Text(
-                    text = item?.artistText() ?: "",
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                )
-            }
-            IconButton(onClick = onPlayPause) {
-                Icon(
-                    if (state.isPlaying) Icons.Filled.Pause else Icons.Filled.PlayArrow,
-                    contentDescription = stringResource(
-                        if (state.isPlaying) R.string.pause else R.string.play
-                    ),
-                )
-            }
-            IconButton(onClick = onNext) {
-                Icon(Icons.Filled.SkipNext, contentDescription = stringResource(R.string.next))
-            }
+                IconButton(onClick = onPlayPause) {
+                    Icon(
+                        if (state.isPlaying) Icons.Filled.Pause else Icons.Filled.PlayArrow,
+                        contentDescription = stringResource(
+                            if (state.isPlaying) R.string.pause else R.string.play
+                        ),
+                    )
+                }
+                IconButton(onClick = onNext) {
+                    Icon(Icons.Filled.SkipNext, contentDescription = stringResource(R.string.next))
+                }
             }
             // 底部细进度线：不打眼，但一眼能看出播到哪了
             val duration = state.durationMs.coerceAtLeast(1L)
